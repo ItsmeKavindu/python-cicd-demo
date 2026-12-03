@@ -7,4 +7,4 @@ def test_homepage():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert b"Hello! Welcome to my first CI/CD project." in response.data
+   assert b"Hello! Welcome to my automated CI/CD deployment project." in response.data
