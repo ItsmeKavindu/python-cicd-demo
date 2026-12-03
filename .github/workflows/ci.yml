@@ -29,3 +29,79 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+        
+  deploy:
+    name: Deploy to PythonAnywhere
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Upload files and reload website
+        env:
+          PA_USERNAME: Kavindu003
+          PA_DOMAIN: kavindu003.pythonanywhere.com
+          PA_API_TOKEN: ${{ secrets.PYTHONANYWHERE_API_TOKEN }}
+          PA_HOST: www.pythonanywhere.com
+          PA_PROJECT_PATH: /home/Kavindu003/python-cicd-demo
+        run: |
+          python -m pip install requests
+
+          python - <<'PY'
+          import os
+          import requests
+          from urllib.parse import quote
+
+          username = os.environ["PA_USERNAME"]
+          domain = os.environ["PA_DOMAIN"]
+          token = os.environ["PA_API_TOKEN"]
+          host = os.environ["PA_HOST"]
+          project_path = os.environ["PA_PROJECT_PATH"]
+
+          headers = {"Authorization": f"Token {token}"}
+
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [
+                  d for d in dirs
+                  if d not in {".git", ".github", "__pycache__", ".pytest_cache"}
+              ]
+
+              for filename in files:
+                  local_path = os.path.join(root, filename)
+                  relative_path = os.path.relpath(local_path, ".")
+                  remote_path = f"{project_path}/{relative_path}"
+
+                  url = (
+                      f"https://{host}/api/v0/user/{username}/files/path"
+                      f"{quote(remote_path, safe='/')}"
+                  )
+
+                  with open(local_path, "rb") as file:
+                      response = requests.post(
+                          url,
+                          headers=headers,
+                          files={"content": (filename, file)}
+                      )
+
+                  response.raise_for_status()
+                  print(f"Uploaded: {relative_path}")
+
+          reload_url = (
+              f"https://{host}/api/v0/user/{username}/webapps/"
+              f"{domain}/reload/"
+          )
+
+          response = requests.post(reload_url, headers=headers)
+          response.raise_for_status()
+
+          print("Deployment successful! Website reloaded.")
+          PY
