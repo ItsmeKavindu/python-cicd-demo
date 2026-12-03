@@ -1,5 +1,5 @@
-from app import app
 
+from app import app
 
 def test_homepage():
     client = app.test_client()
@@ -7,4 +7,4 @@ def test_homepage():
     response = client.get("/")
 
     assert response.status_code == 200
-   assert b"Hello! Welcome to my automated CI/CD deployment project." in response.data
+    assert b"Hello! Welcome to my automated CI/CD deployment project." in response.data
